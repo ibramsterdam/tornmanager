@@ -1,5 +1,4 @@
 class HallOfFamersController < ApplicationController
-  HOF_OWNER_TORN_ID = 2685512
   SORTABLE_COLUMNS = %w[name xanax_gained energy_drinks_gained networth_gained total_se se_gained].freeze
 
   before_action :require_hof_access
@@ -69,6 +68,6 @@ class HallOfFamersController < ApplicationController
   end
 
   def require_hof_access
-    redirect_to root_path, alert: "Access denied." unless Current.user&.admin? || Current.user&.torn_id == HOF_OWNER_TORN_ID
+    redirect_to root_path, alert: "Access denied." unless Current.user&.hof_access?
   end
 end

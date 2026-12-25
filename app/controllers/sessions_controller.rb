@@ -3,6 +3,7 @@ class SessionsController < ApplicationController
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: "Try again later." }
 
   CLOSED_MESSAGE = "TornManager is no longer being worked on, so sign ins are closed."
+  ALLOWED_WHEN_CLOSED = [ User::ADMIN_TORN_ID, User::HOF_OWNER_TORN_ID ].freeze
 
   helper_method :sign_ins_closed?
 
@@ -21,7 +22,7 @@ class SessionsController < ApplicationController
         return redirect_to new_session_path, alert: "Could not fetch profile from Torn API."
       end
 
-      if sign_ins_closed? && profile.id != User::ADMIN_TORN_ID
+      if sign_ins_closed? && !profile.id.in?(ALLOWED_WHEN_CLOSED)
         return redirect_to new_session_path, alert: CLOSED_MESSAGE
       end
 

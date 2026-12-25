@@ -100,13 +100,14 @@ class User < ApplicationRecord
   end
 
   ADMIN_TORN_ID = 2728237
+  HOF_OWNER_TORN_ID = 2685512
 
   def admin?
     torn_id == ADMIN_TORN_ID
   end
 
   def hof_access?
-    admin? || torn_id == 2685512
+    admin? || torn_id == HOF_OWNER_TORN_ID
   end
 
   HOF_STAT_ENHANCER_THRESHOLD = 200

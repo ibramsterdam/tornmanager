@@ -518,6 +518,26 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_url
   end
 
+  test "create signs in the hof owner without admin access when sign ins are closed" do
+    kaneki = users(:kaneki)
+    stub_login(torn_id: kaneki.torn_id)
+
+    with_sign_ins_closed do
+      assert_difference -> { kaneki.sessions.count }, 1 do
+        post session_path, params: { api_key: @valid_api_key }
+      end
+    end
+
+    assert_redirected_to root_url
+    assert_not kaneki.reload.admin?
+
+    get hall_of_famers_path
+    assert_response :success
+
+    get admin_dashboard_path
+    assert_redirected_to root_path
+  end
+
   private
 
   def with_sign_ins_closed
