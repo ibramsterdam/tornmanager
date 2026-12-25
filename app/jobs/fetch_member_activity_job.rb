@@ -2,6 +2,8 @@ class FetchMemberActivityJob < FactionApiJob
   queue_with_priority 10
   limits_concurrency to: 1, key: FACTION_KEY_LOOKUP, group: CONCURRENCY_GROUP
 
+  retry_on ActiveRecord::StatementTimeout, wait: 10.seconds, attempts: 3
+
   def perform(faction_id)
     faction = Faction.find_by(id: faction_id)
     return unless faction

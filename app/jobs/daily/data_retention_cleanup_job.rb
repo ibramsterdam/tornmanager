@@ -5,6 +5,8 @@ module Daily
     SESSION_RETENTION_DAYS = 90
     API_CALL_RETENTION_DAYS = 30
     ARMORY_NEWS_RETENTION_DAYS = 365
+    DELETE_BATCH_SIZE = 1_000
+    DELETE_BATCH_PAUSE = 0.05
 
     def perform
       cleanup_old_sessions
@@ -70,6 +72,10 @@ module Daily
     def cleanup_stale_factions
       removed = []
       Faction.stale.find_each do |faction|
+        delete_in_batches(faction.member_activity_snapshots)
+        delete_in_batches(faction.armory_news_entries)
+        next unless Faction.stale.exists?(faction.id)
+
         faction.destroy!
         removed << "#{faction.name} [#{faction.torn_id}]"
       rescue => e
@@ -77,6 +83,13 @@ module Daily
       end
 
       Rails.logger.info "DataRetentionCleanupJob: Removed #{removed.size} stale factions (#{Faction::STALE_AFTER.inspect} without setup or key): #{removed.join(', ')}" if removed.any?
+    end
+
+    def delete_in_batches(scope)
+      scope.in_batches(of: DELETE_BATCH_SIZE) do |batch|
+        batch.delete_all
+        sleep(DELETE_BATCH_PAUSE)
+      end
     end
   end
 end

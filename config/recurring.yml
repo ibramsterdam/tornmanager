@@ -18,7 +18,7 @@ production:
   data_retention_cleanup:
     class: Daily::DataRetentionCleanupJob
     queue: default
-    schedule: at 12am every day
+    schedule: at 12:20am every day
   faction_member_sync:
     class: Daily::FactionMemberSyncJob
     queue: default

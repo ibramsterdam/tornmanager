@@ -70,6 +70,27 @@ class DailyDataRetentionCleanupJobTest < ActiveJob::TestCase
     assert_equal 0, ArmoryNewsEntry.where(torn_news_id: "sn1").count
   end
 
+  test "clears stale faction data in batches before destroying the faction" do
+    faction = Faction.create!(torn_id: 77006, name: "Heavy Crew", xanax_target: 2.5, setup_completed: false)
+    3.times do |i|
+      faction.member_activity_snapshots.create!(
+        torn_member_id: i + 1, member_name: "m#{i}", recorded_at: 2.months.ago,
+        hour_utc: 1, day_of_week: 1, status: "Online"
+      )
+      faction.armory_news_entries.create!(torn_news_id: "hc#{i}", player_id: 1, player_name: "x", action: "used", occurred_at: 2.months.ago)
+    end
+    faction.update_column(:updated_at, 31.days.ago)
+
+    MemberActivitySnapshot.any_instance.expects(:destroy).never
+    ArmoryNewsEntry.any_instance.expects(:destroy).never
+
+    Daily::DataRetentionCleanupJob.perform_now
+
+    assert_not Faction.exists?(faction.id)
+    assert_equal 0, MemberActivitySnapshot.where(faction_id: faction.id).count
+    assert_equal 0, ArmoryNewsEntry.where(faction_id: faction.id).count
+  end
+
   test "keeps stale factions that completed setup" do
     faction = Faction.create!(torn_id: 77002, name: "Old But Active", xanax_target: 2.5, setup_completed: true)
     faction.update_column(:updated_at, 100.days.ago)

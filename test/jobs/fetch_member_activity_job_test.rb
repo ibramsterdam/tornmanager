@@ -53,6 +53,16 @@ class FetchMemberActivityJobTest < ActiveJob::TestCase
     assert_equal "TornApiCalls/#{@faction.torn_api_key.key}", job.concurrency_key
   end
 
+  test "retries when the database is locked" do
+    member = TornApi::Faction::Members::Member.new(111, "Alice", 50, 30, "Online", Time.current.to_i, "1 minute ago", nil, nil, nil, nil, nil, nil, nil, "Member", false, false, false, false)
+    TornApi::Faction::Members.any_instance.stubs(:fetch).returns([ member ])
+    MemberActivitySnapshot.stubs(:insert_all).raises(ActiveRecord::StatementTimeout, "database is locked")
+
+    assert_enqueued_with(job: FetchMemberActivityJob, args: [ @faction.id ]) do
+      FetchMemberActivityJob.perform_now(@faction.id)
+    end
+  end
+
   test "handles api errors gracefully" do
     TornApi::Faction::Members.any_instance.stubs(:fetch).raises(TornApi::ApiError.new("Rate limited"))
 
